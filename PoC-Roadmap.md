@@ -95,28 +95,6 @@ Tres sprints (aproximadamente 3–5 semanas), cada uno con entregable enseñable
 
 ---
 
-### Tarea 1.5 – Documentar y empaquetar Sprint 1
-
-- [ ] Crear un README pequeño en el notebook: "Cómo usar Sprint 1"
-  - Instrucciones de carga de vídeo
-  - Parámetros configurables (fps, duración máxima)
-  - Resultados esperados
-- [ ] Colocar todo en una carpeta: `sprint_1_mvp/`
-  - Notebook `MVP_01_detection_tracking.ipynb`
-  - Vídeo de salida anotado
-  - CSV de stats
-  - PNG de gráfica
-- [ ] Grabar un vídeo de demostración (5 minutos): "Aquí subo un vídeo, aquí espero, aquí veo los resultados"
-- [ ] Preparar un pequeño pitch: "Esto es lo que hemos conseguido con una cámara y un notebook"
-
-**Checklist**:
-- [ ] README redactado
-- [ ] Carpeta Sprint 1 organizada
-- [ ] Vídeo demo grabado
-- [ ] Pitch escrito (2–3 párrafos)
-- [ ] Compartido con stakeholders (staff técnico)
-
----
 
 ## 🎯 Sprint 2 – Homografía + Visualizaciones "WOW" (2–3 semanas)
 
@@ -131,7 +109,7 @@ Tres sprints (aproximadamente 3–5 semanas), cada uno con entregable enseñable
   - Centro de la pista
   - Intersección de línea de fondo y línea de tiros libres (si es visible)
 - [ ] Para cada punto, anotar sus coordenadas en píxeles en el frame: `(x_pixel, y_pixel)`
-- [ ] Crear un fichero de referencia `homography_calibration.txt` o `.json`:
+- [ ] Crear un fichero de referencia `homography_calibration.json`:
   points_image = [
     (100, 50),    # esquina superior izquierda
     (920, 50),    # esquina superior derecha
@@ -158,7 +136,6 @@ Tres sprints (aproximadamente 3–5 semanas), cada uno con entregable enseñable
 
 ### Tarea 2.2 – Calcular matriz de homografía con OpenCV
 
-- [ ] Crear notebook `Sprint2_01_homography.ipynb`
 - [ ] Cargar fichero de calibración de 2.1
 - [ ] Usar OpenCV para calcular la matriz de homografía:
   import cv2
@@ -179,7 +156,6 @@ Tres sprints (aproximadamente 3–5 semanas), cada uno con entregable enseñable
 
 ### Tarea 2.3 – Transformar posiciones de jugadores a plano de pista
 
-- [ ] Continuar en notebook `Sprint2_01_homography.ipynb` o crear nuevo `Sprint2_02_positions_on_court.ipynb`
 - [ ] Cargar `detections_tracked.csv` del Sprint 1
 - [ ] Para cada detección de clase `player` o `player_*`:
   - Extraer el punto base: centro inferior del bbox = `(x_center, y_bottom)` donde `x_center = (x1 + x2) / 2`, `y_bottom = y2`
@@ -198,7 +174,6 @@ Tres sprints (aproximadamente 3–5 semanas), cada uno con entregable enseñable
 
 ### Tarea 2.4 – Generar heatmaps por jugador
 
-- [ ] Crear notebook `Sprint2_03_heatmaps.ipynb`
 - [ ] Cargar `positions_on_court.csv`
 - [ ] Para cada `track_id` único:
   - Recolectar todos los puntos (x_court, y_court) del jugador a lo largo del vídeo
@@ -220,7 +195,6 @@ Tres sprints (aproximadamente 3–5 semanas), cada uno con entregable enseñable
 
 ### Tarea 2.5 – Generar shot chart
 
-- [ ] Crear o continuar en notebook `Sprint2_03_heatmaps.ipynb`
 - [ ] Cargar `positions_on_court.csv` y `detections_tracked.csv`
 - [ ] Filtrar detecciones donde `class_name` es `player_jump_shot` o `player_layup_dunk` (intentos de tiro)
 - [ ] Para cada intento:
@@ -240,19 +214,6 @@ Tres sprints (aproximadamente 3–5 semanas), cada uno con entregable enseñable
 
 ---
 
-### Tarea 2.6 – Integración en un único notebook "demo"
-
-- [ ] Crear notebook `Sprint2_DEMO.ipynb` que consolide todo:
-  1. Cargar vídeo
-  2. Ejecutar detección + tracking (reutilizar del Sprint 1)
-  3. Cargar/aplicar homografía
-  4. Generar heatmaps
-  5. Generar shot charts
-  6. Mostrar visualizaciones finales
-- [ ] Parametrizar: permitir cambiar vídeo de entrada sin tocar código
-- [ ] Añadir comentarios y secciones claras
-- [ ] Medir tiempo total de ejecución y anotar
-
 **Checklist**:
 - [ ] Notebook funciona end-to-end en un único run
 - [ ] Tiempo de ejecución <15 minutos en Colab (con GPU)
@@ -265,7 +226,6 @@ Tres sprints (aproximadamente 3–5 semanas), cada uno con entregable enseñable
 
 - [ ] Actualizar README con instrucciones para Sprint 2
 - [ ] Crear carpeta Drive: `sprint_2_homography/`
-  - Notebook `Sprint2_DEMO.ipynb`
   - Fichero `homography_calibration.json`
   - Matriz H (fichero `.npy`)
   - PNGs de heatmaps y shot charts de ejemplo
