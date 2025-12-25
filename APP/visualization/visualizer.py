@@ -398,85 +398,155 @@ class StatsVisualizer:
     ) -> plt.Figure:
         """
         Generate comprehensive statistics chart.
-        
+
+        Compatible with both basic and advanced statistics formats.
+
         Args:
             stats_df: DataFrame with player statistics
             output_path: Save path (optional)
             title: Main title
-        
+
         Returns:
             Matplotlib figure
         """
         fig, axes = plt.subplots(2, 2, figsize=(14, 10))
         fig.suptitle(title, fontsize=16, fontweight='bold')
-        
+
         colors = plt.cm.tab10(np.linspace(0, 1, len(stats_df)))
-        
-        # 1. Time visible
+
+        # Detect column format (basic vs advanced)
+        is_advanced = 'time_on_court_s' in stats_df.columns
+        time_col = 'time_on_court_s' if is_advanced else 'tiempo_visible_s'
+        three_col = '3pa' if is_advanced else 'tiros_3'
+        layup_col = 'layup_a' if is_advanced else 'layups'
+        poss_col = 'possession_time_s' if is_advanced else 'tiempo_posesion_s'
+
+        # 1. Time on court
         ax1 = axes[0, 0]
-        ax1.bar(stats_df['track_id'], stats_df['tiempo_visible_s'], color=colors)
-        ax1.set_xlabel('Player (Track ID)')
-        ax1.set_ylabel('Visible Time (seconds)')
-        ax1.set_title('Time Visible on Screen')
-        ax1.tick_params(axis='x', rotation=45)
-        
-        # 2. Shot attempts
+        if time_col in stats_df.columns:
+            ax1.bar(stats_df['track_id'], stats_df[time_col], color=colors)
+            ax1.set_xlabel('Player (Track ID)')
+            ax1.set_ylabel('Time (seconds)')
+            ax1.set_title('Time on Court')
+            ax1.tick_params(axis='x', rotation=45)
+
+        # 2. Shot attempts with make/miss breakdown
         ax2 = axes[0, 1]
         x = np.arange(len(stats_df))
         width = 0.35
-        
-        if stats_df['tiros_3'].sum() > 0 or stats_df['layups'].sum() > 0:
-            ax2.bar(x - width/2, stats_df['tiros_3'], width, 
-                   label='3-Pointers', color='#3498db')
-            ax2.bar(x + width/2, stats_df['layups'], width,
-                   label='Layups/Dunks', color='#e74c3c')
+
+        if is_advanced and '3pa' in stats_df.columns:
+            # Advanced: Show makes vs misses
+            three_makes = stats_df.get('3pm', 0)
+            three_misses = stats_df['3pa'] - three_makes
+            layup_makes = stats_df.get('layup_m', 0)
+            layup_misses = stats_df[layup_col] - layup_makes
+
+            ax2.bar(x - width/2, three_makes, width,
+                   label='3PT Makes', color='#27ae60')
+            ax2.bar(x - width/2, three_misses, width, bottom=three_makes,
+                   label='3PT Misses', color='#95a5a6', alpha=0.5)
+            ax2.bar(x + width/2, layup_makes, width,
+                   label='Layup Makes', color='#e74c3c')
+            ax2.bar(x + width/2, layup_misses, width, bottom=layup_makes,
+                   label='Layup Misses', color='#95a5a6', alpha=0.5)
+
             ax2.set_xlabel('Player (Track ID)')
             ax2.set_ylabel('Attempts')
-            ax2.set_title('Shot Attempts by Player')
+            ax2.set_title('Shot Attempts (Makes vs Misses)')
             ax2.set_xticks(x)
             ax2.set_xticklabels(stats_df['track_id'], rotation=45)
-            ax2.legend()
-        else:
-            ax2.text(0.5, 0.5, 'No shot actions detected',
-                    ha='center', va='center', transform=ax2.transAxes)
-            ax2.set_title('Shot Attempts by Player')
-        
-        # 3. Possession time
+            ax2.legend(fontsize=8)
+        elif three_col in stats_df.columns and layup_col in stats_df.columns:
+            # Basic: Just show attempts
+            if stats_df[three_col].sum() > 0 or stats_df[layup_col].sum() > 0:
+                ax2.bar(x - width/2, stats_df[three_col], width,
+                       label='3-Pointers', color='#3498db')
+                ax2.bar(x + width/2, stats_df[layup_col], width,
+                       label='Layups/Dunks', color='#e74c3c')
+                ax2.set_xlabel('Player (Track ID)')
+                ax2.set_ylabel('Attempts')
+                ax2.set_title('Shot Attempts by Player')
+                ax2.set_xticks(x)
+                ax2.set_xticklabels(stats_df['track_id'], rotation=45)
+                ax2.legend()
+            else:
+                ax2.text(0.5, 0.5, 'No shot actions detected',
+                        ha='center', va='center', transform=ax2.transAxes)
+                ax2.set_title('Shot Attempts by Player')
+
+        # 3. Points scored (if advanced) or Possession time (if basic)
         ax3 = axes[1, 0]
-        ax3.bar(stats_df['track_id'], stats_df['tiempo_posesion_s'], color=colors)
-        ax3.set_xlabel('Player (Track ID)')
-        ax3.set_ylabel('Time (seconds)')
-        ax3.set_title('Ball Possession Time')
-        ax3.tick_params(axis='x', rotation=45)
-        
+        if is_advanced and 'points' in stats_df.columns:
+            ax3.bar(stats_df['track_id'], stats_df['points'], color=colors)
+            ax3.set_xlabel('Player (Track ID)')
+            ax3.set_ylabel('Points')
+            ax3.set_title('Points Scored')
+            ax3.tick_params(axis='x', rotation=45)
+        elif poss_col in stats_df.columns:
+            ax3.bar(stats_df['track_id'], stats_df[poss_col], color=colors)
+            ax3.set_xlabel('Player (Track ID)')
+            ax3.set_ylabel('Time (seconds)')
+            ax3.set_title('Ball Possession Time')
+            ax3.tick_params(axis='x', rotation=45)
+
         # 4. Summary table
         ax4 = axes[1, 1]
         ax4.axis('off')
-        
-        table_data = stats_df[[
-            'track_id', 'tiempo_visible_s', 'tiempo_posesion_s', 
-            'tiros_3', 'layups'
-        ]].values.tolist()
-        column_labels = ['Player', 'Time (s)', 'Possession (s)', '3PT', 'Layups']
-        
-        table = ax4.table(
-            cellText=table_data,
-            colLabels=column_labels,
-            cellLoc='center',
-            loc='center',
-            colColours=['#f0f0f0'] * 5
-        )
-        table.auto_set_font_size(False)
-        table.set_fontsize(10)
-        table.scale(1.2, 1.5)
-        ax4.set_title('Statistics Summary', fontsize=12, fontweight='bold', pad=20)
-        
+
+        if is_advanced:
+            # Advanced stats table
+            table_columns = ['track_id', 'points', 'fg_pct', '3p_pct', 'per']
+            available_cols = [c for c in table_columns if c in stats_df.columns]
+
+            if len(available_cols) > 0:
+                table_data = stats_df[available_cols].round(1).values.tolist()
+                column_labels = {
+                    'track_id': 'Player',
+                    'points': 'Pts',
+                    'fg_pct': 'FG%',
+                    '3p_pct': '3P%',
+                    'per': 'PER'
+                }
+                labels = [column_labels.get(c, c) for c in available_cols]
+
+                table = ax4.table(
+                    cellText=table_data,
+                    colLabels=labels,
+                    cellLoc='center',
+                    loc='center',
+                    colColours=['#f0f0f0'] * len(labels)
+                )
+                table.auto_set_font_size(False)
+                table.set_fontsize(10)
+                table.scale(1.2, 1.5)
+                ax4.set_title('Advanced Statistics', fontsize=12, fontweight='bold', pad=20)
+        else:
+            # Basic stats table
+            table_data = stats_df[[
+                'track_id', time_col, poss_col,
+                three_col, layup_col
+            ]].values.tolist()
+            column_labels = ['Player', 'Time (s)', 'Possession (s)', '3PT', 'Layups']
+
+            table = ax4.table(
+                cellText=table_data,
+                colLabels=column_labels,
+                cellLoc='center',
+                loc='center',
+                colColours=['#f0f0f0'] * 5
+            )
+            table.auto_set_font_size(False)
+            table.set_fontsize(10)
+            table.scale(1.2, 1.5)
+            ax4.set_title('Statistics Summary', fontsize=12, fontweight='bold', pad=20)
+
         plt.tight_layout()
-        
+
         if output_path:
             output_path = Path(output_path)
             output_path.parent.mkdir(parents=True, exist_ok=True)
             plt.savefig(output_path, dpi=150, bbox_inches='tight', facecolor='white')
             print(f"✓ Stats chart saved: {output_path}")
-        
+
         return fig

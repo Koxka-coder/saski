@@ -96,79 +96,218 @@ tab1, tab2, tab3, tab4 = st.tabs(["📊 Métricas", "🎬 Vídeo Anotado", "🗺
 with tab1:
     st.markdown("## 📊 Métricas Globales del Partido")
 
-    col1, col2, col3, col4 = st.columns(4)
+    # Load stats for global metrics
+    results_path_for_metrics = Path(analysis.get('results_path', ''))
+    stats_csv_for_metrics = results_path_for_metrics / f"{Path(analysis.get('video_path', '')).stem}_stats.csv"
 
-    with col1:
-        st.metric("Duración", analysis.get('duration', '01:38:24'))
-    with col2:
-        st.metric("Jugadores", analysis.get('players', 10))
-    with col3:
-        st.metric("Tiros 3", "47 (66% FG)")
-    with col4:
-        st.metric("Layups", "28 (79% FG)")
+    if stats_csv_for_metrics.exists():
+        stats_data = pd.read_csv(stats_csv_for_metrics)
 
-    st.markdown("### Efectividad global")
-    col1, col2 = st.columns(2)
+        # Calculate team totals
+        total_points = stats_data['points'].sum() if 'points' in stats_data.columns else 0
+        total_3pa = stats_data['3pa'].sum() if '3pa' in stats_data.columns else 0
+        total_3pm = stats_data['3pm'].sum() if '3pm' in stats_data.columns else 0
+        total_layup_a = stats_data['layup_a'].sum() if 'layup_a' in stats_data.columns else 0
+        total_layup_m = stats_data['layup_m'].sum() if 'layup_m' in stats_data.columns else 0
+        total_fga = stats_data['fga'].sum() if 'fga' in stats_data.columns else 0
+        total_fgm = stats_data['fgm'].sum() if 'fgm' in stats_data.columns else 0
+        num_players = len(stats_data)
 
-    with col1:
-        st.metric("Tiros de 3", "31/47 (66.0%)", delta="+12% vs promedio")
-    with col2:
-        st.metric("Layups/Mates", "22/28 (78.6%)", delta="+5% vs promedio")
+        # Calculate percentages
+        three_pct = (total_3pm / total_3pa * 100) if total_3pa > 0 else 0
+        layup_pct = (total_layup_m / total_layup_a * 100) if total_layup_a > 0 else 0
+        fg_pct = (total_fgm / total_fga * 100) if total_fga > 0 else 0
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            st.metric("Duración", analysis.get('duration', 'N/A'))
+        with col2:
+            st.metric("Jugadores", num_players)
+        with col3:
+            st.metric("Puntos Totales", int(total_points))
+        with col4:
+            st.metric("FG% del Equipo", f"{fg_pct:.1f}%")
+
+        st.markdown("### Efectividad global")
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            st.metric("Tiros de 3", f"{int(total_3pm)}/{int(total_3pa)} ({three_pct:.1f}%)")
+        with col2:
+            st.metric("Layups/Mates", f"{int(total_layup_m)}/{int(total_layup_a)} ({layup_pct:.1f}%)")
+        with col3:
+            st.metric("Total FG", f"{int(total_fgm)}/{int(total_fga)} ({fg_pct:.1f}%)")
+    else:
+        # Fallback to mock data
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            st.metric("Duración", analysis.get('duration', '01:38:24'))
+        with col2:
+            st.metric("Jugadores", analysis.get('players', 10))
+        with col3:
+            st.metric("Tiros 3", "47 (66% FG)")
+        with col4:
+            st.metric("Layups", "28 (79% FG)")
 
     st.markdown("---")
 
     # Player statistics table
     st.markdown("## 👥 Estadísticas por Jugador")
 
-    # Mock data
-    player_stats = pd.DataFrame({
-        'Track ID': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-        'Tiempo (min)': [32.5, 28.3, 25.7, 24.1, 22.8, 18.5, 15.2, 12.8, 8.5, 5.3],
-        'Tiros 3': [8, 6, 5, 7, 4, 3, 5, 2, 4, 3],
-        'Layups': [3, 5, 2, 4, 3, 2, 3, 1, 3, 2],
-        'Posesiones': [42, 38, 31, 35, 28, 22, 18, 15, 10, 7],
-        'Efectividad %': [67.3, 72.1, 58.5, 64.2, 71.8, 60.0, 62.5, 66.7, 57.1, 60.0]
-    })
+    # Load actual stats from CSV
+    results_path = Path(analysis.get('results_path', ''))
+    stats_csv = results_path / f"{Path(analysis.get('video_path', '')).stem}_stats.csv"
 
-    # Allow selection
-    st.dataframe(
-        player_stats,
-        use_container_width=True,
-        hide_index=True,
-        column_config={
-            'Track ID': st.column_config.NumberColumn('Track ID', width='small'),
-            'Tiempo (min)': st.column_config.NumberColumn('Tiempo (min)', format="%.1f"),
-            'Efectividad %': st.column_config.ProgressColumn(
-                'Efectividad %',
-                min_value=0,
-                max_value=100,
-                format="%.1f%%"
-            )
+    if stats_csv.exists():
+        player_stats = pd.read_csv(stats_csv)
+
+        # Rename columns for display
+        display_df = player_stats.copy()
+
+        # Convert time to minutes
+        if 'time_on_court_s' in display_df.columns:
+            display_df['Tiempo (min)'] = (display_df['time_on_court_s'] / 60).round(1)
+
+        # Create display columns
+        display_columns = {
+            'track_id': 'Jugador',
+            'Tiempo (min)': 'Tiempo (min)',
+            'fga': 'FGA',
+            'fgm': 'FGM',
+            'fg_pct': 'FG%',
+            '3pa': '3PA',
+            '3pm': '3PM',
+            '3p_pct': '3P%',
+            'layup_a': 'Layup A',
+            'layup_m': 'Layup M',
+            'layup_pct': 'Layup%',
+            'points': 'Puntos',
+            'blocks': 'Bloqueos',
+            'possession_count': 'Posesiones',
+            'per': 'PER',
+            'ts_pct': 'TS%',
+            'usage_rate': 'Usage%'
         }
-    )
+
+        # Select available columns
+        available_cols = [col for col in display_columns.keys() if col in display_df.columns or col == 'Tiempo (min)']
+        display_df = display_df[[col for col in available_cols]]
+        display_df.columns = [display_columns[col] for col in available_cols]
+
+        # Display dataframe
+        st.dataframe(
+            display_df,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                'Jugador': st.column_config.TextColumn('Jugador', width='small'),
+                'Tiempo (min)': st.column_config.NumberColumn('Tiempo (min)', format="%.1f"),
+                'FG%': st.column_config.ProgressColumn(
+                    'FG%',
+                    min_value=0,
+                    max_value=100,
+                    format="%.1f%%"
+                ),
+                '3P%': st.column_config.ProgressColumn(
+                    '3P%',
+                    min_value=0,
+                    max_value=100,
+                    format="%.1f%%"
+                ),
+                'Layup%': st.column_config.ProgressColumn(
+                    'Layup%',
+                    min_value=0,
+                    max_value=100,
+                    format="%.1f%%"
+                ),
+                'TS%': st.column_config.ProgressColumn(
+                    'TS%',
+                    min_value=0,
+                    max_value=100,
+                    format="%.1f%%"
+                ),
+                'PER': st.column_config.NumberColumn('PER', format="%.1f"),
+                'Usage%': st.column_config.NumberColumn('Usage%', format="%.1f%%"),
+                'Puntos': st.column_config.NumberColumn('Puntos', format="%d")
+            }
+        )
+    else:
+        st.warning("⚠️ No se encontró el archivo de estadísticas")
+        # Fallback to mock data
+        player_stats = pd.DataFrame({
+            'Jugador': [f"Track {i}" for i in range(1, 11)],
+            'Tiempo (min)': [32.5, 28.3, 25.7, 24.1, 22.8, 18.5, 15.2, 12.8, 8.5, 5.3],
+            'Puntos': [24, 18, 15, 21, 12, 9, 15, 6, 12, 9]
+        })
+        st.dataframe(player_stats, use_container_width=True, hide_index=True)
 
     # Top performers
     st.markdown("### 🏆 Mejores Rendimientos")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
 
-    with col1:
-        st.markdown("**⏱️ Más tiempo en pista**")
-        st.markdown("1. Track 1 (32.5 min)")
-        st.markdown("2. Track 2 (28.3 min)")
-        st.markdown("3. Track 3 (25.7 min)")
+    if stats_csv.exists():
+        with col1:
+            st.markdown("**🎯 Máximo Anotador**")
+            if 'points' in player_stats.columns:
+                top_scorers = player_stats.nlargest(3, 'points')[['track_id', 'points']]
+                for i, (_, row) in enumerate(top_scorers.iterrows(), 1):
+                    st.markdown(f"{i}. {row['track_id']} ({int(row['points'])} pts)")
+            else:
+                st.markdown("_No disponible_")
 
-    with col2:
-        st.markdown("**🎯 Más tiros (3pts)**")
-        st.markdown("1. Track 1 (8 tiros)")
-        st.markdown("2. Track 4 (7 tiros)")
-        st.markdown("3. Track 2 (6 tiros)")
+        with col2:
+            st.markdown("**🎯 Mejor 3P%**")
+            if '3p_pct' in player_stats.columns and '3pa' in player_stats.columns:
+                # Filter players with at least 3 attempts
+                qualified = player_stats[player_stats['3pa'] >= 3]
+                if len(qualified) > 0:
+                    top_3p = qualified.nlargest(3, '3p_pct')[['track_id', '3pm', '3pa', '3p_pct']]
+                    for i, (_, row) in enumerate(top_3p.iterrows(), 1):
+                        st.markdown(f"{i}. {row['track_id']} ({int(row['3pm'])}/{int(row['3pa'])}, {row['3p_pct']:.1f}%)")
+                else:
+                    st.markdown("_No disponible_")
+            else:
+                st.markdown("_No disponible_")
 
-    with col3:
-        st.markdown("**📊 Mayor efectividad**")
-        st.markdown("1. Track 2 (72.1%)")
-        st.markdown("2. Track 5 (71.8%)")
-        st.markdown("3. Track 1 (67.3%)")
+        with col3:
+            st.markdown("**⚡ Mayor PER**")
+            if 'per' in player_stats.columns:
+                top_per = player_stats.nlargest(3, 'per')[['track_id', 'per']]
+                for i, (_, row) in enumerate(top_per.iterrows(), 1):
+                    st.markdown(f"{i}. {row['track_id']} (PER: {row['per']:.1f})")
+            else:
+                st.markdown("_No disponible_")
+
+        with col4:
+            st.markdown("**🛡️ Mejor Defensor**")
+            if 'blocks' in player_stats.columns:
+                top_defenders = player_stats.nlargest(3, 'blocks')[['track_id', 'blocks']]
+                for i, (_, row) in enumerate(top_defenders.iterrows(), 1):
+                    st.markdown(f"{i}. {row['track_id']} ({int(row['blocks'])} bloqueos)")
+            else:
+                st.markdown("_No disponible_")
+    else:
+        # Fallback for mock data
+        with col1:
+            st.markdown("**⏱️ Más tiempo**")
+            st.markdown("1. Track 1 (32.5 min)")
+            st.markdown("2. Track 2 (28.3 min)")
+
+        with col2:
+            st.markdown("**🎯 Más puntos**")
+            st.markdown("1. Track 1 (24 pts)")
+            st.markdown("2. Track 4 (21 pts)")
+
+        with col3:
+            st.markdown("**📊 Mayor efectividad**")
+            st.markdown("_No disponible_")
+
+        with col4:
+            st.markdown("**🛡️ Mejor defensor**")
+            st.markdown("_No disponible_")
 
 # Tab 2: Annotated Video
 with tab2:

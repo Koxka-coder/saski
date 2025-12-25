@@ -17,7 +17,14 @@ from .utils.video import VideoInfo, get_frame_generator, compress_video
 from .detection import Detector
 from .tracking import TrackerManager, analyze_tracking_stability
 from .homography import HomographyCalibrator, CourtTransformer, CalibrationData
-from .stats import calculate_player_stats, save_stats, print_stats_summary
+from .stats import (
+    calculate_player_stats,
+    save_stats,
+    print_stats_summary,
+    calculate_advanced_player_stats,
+    export_advanced_stats_to_csv,
+    print_advanced_stats_summary
+)
 from .visualization import VideoAnnotator, HeatmapGenerator, StatsVisualizer
 
 
@@ -246,36 +253,44 @@ class BasketballPipeline:
         video_name: Optional[str] = None
     ) -> pd.DataFrame:
         """
-        Calculate player statistics.
-        
+        Calculate player statistics using advanced calculator.
+
         Args:
             tracked_df: Tracked detections DataFrame
             raw_df: Raw detections DataFrame
             video_info: Video information
             save_csv: Whether to save results to CSV
             video_name: Video name for output file naming
-        
+
         Returns:
-            DataFrame with player statistics
+            DataFrame with advanced player statistics
         """
-        print("\n📊 Calculating player statistics...")
-        
-        stats_df = calculate_player_stats(
+        print("\n📊 Calculating advanced player statistics...")
+
+        # Calculate advanced stats
+        advanced_stats = calculate_advanced_player_stats(
             tracked_df, raw_df, video_info.fps
         )
-        
-        print_stats_summary(stats_df)
-        
+
+        # Print summary
+        print_advanced_stats_summary(advanced_stats)
+
+        # Convert to DataFrame
+        stats_df = pd.DataFrame([s.to_dict() for s in advanced_stats])
+
         if save_csv:
             stem = video_name or "video"
             csv_path = self.config.paths.results_dir / f"{stem}_stats.csv"
-            save_stats(stats_df, csv_path)
-            
+
+            # Export to CSV
+            stats_df.to_csv(csv_path, index=False)
+            print(f"\n✓ Statistics saved: {csv_path}")
+
             # Generate stats chart
             visualizer = StatsVisualizer(self.config.visualization)
             chart_path = self.config.paths.results_dir / f"{stem}_stats.png"
             visualizer.generate_stats_chart(stats_df, chart_path)
-        
+
         return stats_df
     
     def calibrate_homography(
