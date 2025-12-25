@@ -1,0 +1,36 @@
+# Streamlit Application Requirements
+# Install with: pip install -r streamlit_app/requirements.txt
+
+# Web Framework
+streamlit>=1.28.0
+
+# Video Processing
+opencv-python>=4.8.0
+yt-dlp>=2023.10.0  # YouTube download
+
+# Data Science
+pandas>=2.0.0
+numpy>=1.24.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Deep Learning (same as APP)
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Computer Vision
+supervision>=0.18.0
+inference-gpu>=0.9.0  # Roboflow
+
+# SAM2 (install from git)
+# git+https://github.com/facebook/segment-anything-2.git
+
+# Configuration
+python-dotenv>=1.0.0
+
+# Utilities
+pillow>=10.0.0
+tqdm>=4.65.0
+
+# Optional: Notifications
+plyer>=2.1.0  # Desktop notifications
